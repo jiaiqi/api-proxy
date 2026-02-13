@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Proxy Dashboard</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #e4e4e4;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .header {
+      text-align: center;
+      padding: 30px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 30px;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      background: linear-gradient(90deg, #00d4ff, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    
+    .header p {
+      color: #888;
+    }
+    
+    .status-bar {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .status-item {
+      background: rgba(255,255,255,0.05);
+      padding: 15px 25px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    
+    .status-item .value {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #00d4ff;
+    }
+    
+    .status-item .label {
+      font-size: 0.85rem;
+      color: #888;
+      margin-top: 5px;
+    }
+    
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    
+    .tab {
+      padding: 12px 24px;
+      background: rgba(255,255,255,0.05);
+      border: none;
+      border-radius: 8px;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 1rem;
+    }
+    
+    .tab:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    
+    .tab.active {
+      background: linear-gradient(90deg, #00d4ff, #7c3aed);
+      color: white;
+    }
+    
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 20px;
+    }
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+    
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(90deg, #00d4ff, #7c3aed);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(0, 212, 255, 0.3);
+    }
+    
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+    
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #888;
+      font-size: 0.9rem;
+    }
+    
+    .form-group input {
+      width: 100%;
+      padding: 12px 15px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: #e4e4e4;
+      font-size: 1rem;
+    }
+    
+    .form-group input:focus {
+      outline: none;
+      border-color: #00d4ff;
+    }
+    
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    
+    .proxy-list {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    .proxy-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    
+    .proxy-info {
+      flex: 1;
+    }
+    
+    .proxy-context {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #00d4ff;
+      margin-bottom: 5px;
+    }
+    
+    .proxy-target {
+      color: #888;
+      font-size: 0.9rem;
+    }
+    
+    .proxy-actions {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .log-list {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    
+    .log-item {
+      display: grid;
+      grid-template-columns: 80px 70px 1fr 100px 80px;
+      gap: 15px;
+      padding: 12px 15px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    
+    .log-item:hover {
+      background: rgba(255,255,255,0.02);
+    }
+    
+    .log-time {
+      color: #888;
+      font-size: 0.8rem;
+    }
+    
+    .log-method {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-align: center;
+    }
+    
+    .log-method.GET { background: #22c55e20; color: #22c55e; }
+    .log-method.POST { background: #3b82f620; color: #3b82f6; }
+    .log-method.PUT { background: #f59e0b20; color: #f59e0b; }
+    .log-method.DELETE { background: #ef444420; color: #ef4444; }
+    .log-method.PATCH { background: #8b5cf620; color: #8b5cf6; }
+    
+    .log-url {
+      color: #e4e4e4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .log-target {
+      color: #888;
+      font-size: 0.8rem;
+    }
+    
+    .log-status {
+      text-align: center;
+      font-weight: 600;
+    }
+    
+    .log-status.success { color: #22c55e; }
+    .log-status.error { color: #ef4444; }
+    .log-status.pending { color: #f59e0b; }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+    
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    
+    .modal {
+      background: #1a1a2e;
+      border-radius: 15px;
+      padding: 30px;
+      width: 90%;
+      max-width: 500px;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .modal-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+    
+    .modal-close {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 15px 25px;
+      border-radius: 10px;
+      color: white;
+      font-weight: 500;
+      animation: slideIn 0.3s ease;
+      z-index: 1001;
+    }
+    
+    .toast.success { background: #22c55e; }
+    .toast.error { background: #ef4444; }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    @media (max-width: 768px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      
+      .log-item {
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+      
+      .status-bar {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="container">
+      <div class="header">
+        <h1>🚀 API Proxy Dashboard</h1>
+        <p>管理和监控你的 API 代理规则</p>
+        <div class="status-bar">
+          <div class="status-item">
+            <div class="value">{{ status.port }}</div>
+            <div class="label">服务端口</div>
+          </div>
+          <div class="status-item">
+            <div class="value">{{ status.proxyCount }}</div>
+            <div class="label">代理规则</div>
+          </div>
+          <div class="status-item">
+            <div class="value">{{ formatUptime(status.uptime) }}</div>
+            <div class="label">运行时间</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="tabs">
+        <button class="tab" :class="{ active: activeTab === 'proxies' }" @click="activeTab = 'proxies'">
+          📋 代理规则
+        </button>
+        <button class="tab" :class="{ active: activeTab === 'logs' }" @click="activeTab = 'logs'">
+          📝 请求日志
+        </button>
+      </div>
+      
+      <div v-if="activeTab === 'proxies'">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">代理规则列表</span>
+            <button class="btn btn-primary" @click="showAddModal = true">
+              ➕ 添加规则
+            </button>
+          </div>
+          
+          <div class="proxy-list" v-if="proxies.length > 0">
+            <div class="proxy-item" v-for="proxy in proxies" :key="proxy.context">
+              <div class="proxy-info">
+                <div class="proxy-context">{{ proxy.context }}</div>
+                <div class="proxy-target">→ {{ proxy.target }}</div>
+              </div>
+              <div class="proxy-actions">
+                <button class="btn btn-sm btn-primary" @click="editProxy(proxy)">编辑</button>
+                <button class="btn btn-sm btn-danger" @click="deleteProxy(proxy.context)">删除</button>
+              </div>
+            </div>
+          </div>
+          <div class="empty-state" v-else>
+            暂无代理规则，点击上方按钮添加
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-title" style="margin-bottom: 15px;">使用说明</div>
+          <div style="color: #888; line-height: 1.8;">
+            <p>1. 添加代理规则，设置本地路径前缀和目标服务器地址</p>
+            <p>2. 在前端代码中，将请求地址改为 <code style="background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px;">http://localhost:{{ status.port }}/[前缀]/[路径]</code></p>
+            <p>3. 例如：规则 <code style="background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px;">/api</code> → <code style="background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px;">http://example.com</code></p>
+            <p>4. 请求 <code style="background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px;">http://localhost:{{ status.port }}/api/users</code> 会被代理到 <code style="background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px;">http://example.com/users</code></p>
+          </div>
+        </div>
+      </div>
+      
+      <div v-if="activeTab === 'logs'">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">请求日志</span>
+            <button class="btn btn-danger" @click="clearLogs">清空日志</button>
+          </div>
+          
+          <div class="log-list" v-if="logs.length > 0">
+            <div class="log-item" style="font-weight: 600; color: #888; border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <span>时间</span>
+              <span>方法</span>
+              <span>URL</span>
+              <span>目标</span>
+              <span>状态</span>
+            </div>
+            <div class="log-item" v-for="log in logs" :key="log.id">
+              <span class="log-time">{{ formatTime(log.time) }}</span>
+              <span class="log-method" :class="log.method">{{ log.method }}</span>
+              <span class="log-url">{{ log.url }}</span>
+              <span class="log-target">{{ log.target }}</span>
+              <span class="log-status" :class="getStatusClass(log.status)">
+                {{ log.status }}
+              </span>
+            </div>
+          </div>
+          <div class="empty-state" v-else>
+            暂无请求日志
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-overlay" v-if="showAddModal || editingProxy" @click.self="closeModal">
+      <div class="modal">
+        <div class="modal-header">
+          <span class="modal-title">{{ editingProxy ? '编辑规则' : '添加规则' }}</span>
+          <button class="modal-close" @click="closeModal">&times;</button>
+        </div>
+        
+        <form @submit.prevent="saveProxy">
+          <div class="form-group">
+            <label>路径前缀</label>
+            <input v-model="form.context" placeholder="/api" required :disabled="!!editingProxy">
+          </div>
+          <div class="form-group">
+            <label>目标服务器</label>
+            <input v-model="form.target" placeholder="http://example.com" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>路径重写（可选）</label>
+              <input v-model="form.pathRewriteKey" placeholder="^/api">
+            </div>
+            <div class="form-group">
+              <label>替换为（可选）</label>
+              <input v-model="form.pathRewriteValue" placeholder="">
+            </div>
+          </div>
+          <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="button" class="btn" style="background: rgba(255,255,255,0.1);" @click="closeModal">取消</button>
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    
+    <div class="toast" :class="toast.type" v-if="toast.show">
+      {{ toast.message }}
+    </div>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive, onMounted, onUnmounted } = Vue
+    
+    createApp({
+      setup() {
+        const activeTab = ref('proxies')
+        const status = ref({ port: 3000, proxyCount: 0, uptime: 0 })
+        const proxies = ref([])
+        const logs = ref([])
+        const showAddModal = ref(false)
+        const editingProxy = ref(null)
+        const form = reactive({
+          context: '',
+          target: '',
+          pathRewriteKey: '',
+          pathRewriteValue: ''
+        })
+        const toast = reactive({ show: false, message: '', type: 'success' })
+        
+        let refreshInterval = null
+        
+        const showToast = (message, type = 'success') => {
+          toast.message = message
+          toast.type = type
+          toast.show = true
+          setTimeout(() => { toast.show = false }, 3000)
+        }
+        
+        const fetchStatus = async () => {
+          try {
+            const res = await fetch('/_api/status')
+            status.value = await res.json()
+          } catch (e) {
+            console.error('Failed to fetch status:', e)
+          }
+        }
+        
+        const fetchProxies = async () => {
+          try {
+            const res = await fetch('/_api/proxies')
+            proxies.value = await res.json()
+          } catch (e) {
+            console.error('Failed to fetch proxies:', e)
+          }
+        }
+        
+        const fetchLogs = async () => {
+          try {
+            const res = await fetch('/_api/logs')
+            logs.value = await res.json()
+          } catch (e) {
+            console.error('Failed to fetch logs:', e)
+          }
+        }
+        
+        const saveProxy = async () => {
+          const data = {
+            context: form.context,
+            target: form.target,
+            changeOrigin: true
+          }
+          
+          if (form.pathRewriteKey) {
+            data.pathRewrite = { [form.pathRewriteKey]: form.pathRewriteValue || '' }
+          }
+          
+          try {
+            let res
+            if (editingProxy.value) {
+              res = await fetch(`/_api/proxies/${encodeURIComponent(form.context)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+              })
+            } else {
+              res = await fetch('/_api/proxies', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+              })
+            }
+            
+            const result = await res.json()
+            if (result.success) {
+              proxies.value = result.proxies
+              showToast(editingProxy.value ? '规则已更新' : '规则已添加')
+              closeModal()
+            } else {
+              showToast(result.error, 'error')
+            }
+          } catch (e) {
+            showToast('保存失败', 'error')
+          }
+        }
+        
+        const editProxy = (proxy) => {
+          editingProxy.value = proxy
+          form.context = proxy.context
+          form.target = proxy.target
+          form.pathRewriteKey = proxy.pathRewrite ? Object.keys(proxy.pathRewrite)[0] : ''
+          form.pathRewriteValue = proxy.pathRewrite ? Object.values(proxy.pathRewrite)[0] : ''
+        }
+        
+        const deleteProxy = async (context) => {
+          if (!confirm('确定要删除这条规则吗？')) return
+          
+          try {
+            const res = await fetch(`/_api/proxies/${encodeURIComponent(context)}`, {
+              method: 'DELETE'
+            })
+            const result = await res.json()
+            if (result.success) {
+              proxies.value = result.proxies
+              showToast('规则已删除')
+            }
+          } catch (e) {
+            showToast('删除失败', 'error')
+          }
+        }
+        
+        const clearLogs = async () => {
+          if (!confirm('确定要清空所有日志吗？')) return
+          
+          try {
+            await fetch('/_api/logs', { method: 'DELETE' })
+            logs.value = []
+            showToast('日志已清空')
+          } catch (e) {
+            showToast('清空失败', 'error')
+          }
+        }
+        
+        const closeModal = () => {
+          showAddModal.value = false
+          editingProxy.value = null
+          form.context = ''
+          form.target = ''
+          form.pathRewriteKey = ''
+          form.pathRewriteValue = ''
+        }
+        
+        const formatTime = (time) => {
+          return new Date(time).toLocaleTimeString('zh-CN')
+        }
+        
+        const formatUptime = (seconds) => {
+          if (!seconds) return '0s'
+          const h = Math.floor(seconds / 3600)
+          const m = Math.floor((seconds % 3600) / 60)
+          const s = Math.floor(seconds % 60)
+          if (h > 0) return `${h}h ${m}m`
+          if (m > 0) return `${m}m ${s}s`
+          return `${s}s`
+        }
+        
+        const getStatusClass = (status) => {
+          if (status === 'pending') return 'pending'
+          if (status >= 200 && status < 400) return 'success'
+          return 'error'
+        }
+        
+        onMounted(() => {
+          fetchStatus()
+          fetchProxies()
+          fetchLogs()
+          
+          refreshInterval = setInterval(() => {
+            fetchStatus()
+            if (activeTab.value === 'logs') {
+              fetchLogs()
+            }
+          }, 3000)
+        })
+        
+        onUnmounted(() => {
+          if (refreshInterval) {
+            clearInterval(refreshInterval)
+          }
+        })
+        
+        return {
+          activeTab,
+          status,
+          proxies,
+          logs,
+          showAddModal,
+          editingProxy,
+          form,
+          toast,
+          saveProxy,
+          editProxy,
+          deleteProxy,
+          clearLogs,
+          closeModal,
+          formatTime,
+          formatUptime,
+          getStatusClass
+        }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>
